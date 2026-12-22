@@ -13,9 +13,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const categoryButtons = document.querySelectorAll("[data-category]");
   const filterChips = document.querySelectorAll(".filter-chip");
 
-  const emptyMessage = document.getElementById("emptyMessage");
   const catalogDescription = document.getElementById("catalogDescription");
-
   const resetFilter = document.getElementById("resetFilter");
   const toast = document.getElementById("toast");
 
@@ -23,72 +21,58 @@ document.addEventListener("DOMContentLoaded", () => {
   let toastTimer;
 
   // Footer year
+  const currentYear = document.getElementById("currentYear");
 
-  document.getElementById("currentYear").textContent =
-    new Date().getFullYear();
+  if (currentYear) {
+    currentYear.textContent = new Date().getFullYear();
+  }
 
   // Mobile navigation
+  if (menuToggle && navLinks) {
 
-  menuToggle.addEventListener("click", () => {
+    menuToggle.addEventListener("click", () => {
 
-    const isOpen = navLinks.classList.toggle("open");
+      const isOpen = navLinks.classList.toggle("open");
 
-    menuToggle.setAttribute("aria-expanded", String(isOpen));
-
-  });
-
-  navLinks.querySelectorAll("a").forEach(link => {
-
-    link.addEventListener("click", () => {
-
-      navLinks.classList.remove("open");
-      menuToggle.setAttribute("aria-expanded", "false");
-
-      navLinks.querySelectorAll("a").forEach(item => {
-        item.classList.remove("active");
-      });
-
-      link.classList.add("active");
+      menuToggle.setAttribute("aria-expanded", String(isOpen));
 
     });
 
-  });
+    navLinks.querySelectorAll("a").forEach(link => {
 
-  // Search panel
+      link.addEventListener("click", () => {
 
-  searchToggle.addEventListener("click", () => {
+        navLinks.classList.remove("open");
+        menuToggle.setAttribute("aria-expanded", "false");
 
-    searchForm.hidden = !searchForm.hidden;
+        navLinks.querySelectorAll("a").forEach(item => {
+          item.classList.remove("active");
+        });
 
-    if (!searchForm.hidden) {
-      searchInput.focus();
-    }
+        link.classList.add("active");
 
-  });
+      });
 
-  // Honest search behaviour:
-  // No catalog records are connected in Step 1.
+    });
 
-  searchForm.addEventListener("submit", event => {
+  }
 
-    event.preventDefault();
+  // Search panel toggle
+  if (searchToggle && searchForm && searchInput) {
 
-    const query = searchInput.value.trim();
+    searchToggle.addEventListener("click", () => {
 
-    if (!query) {
-      showToast("Please enter a search term.");
-      searchInput.focus();
-      return;
-    }
+      searchForm.hidden = !searchForm.hidden;
 
-    showToast(
-      "No published titles are available to search yet. Catalog integration comes in Step 2."
-    );
+      if (!searchForm.hidden) {
+        searchInput.focus();
+      }
 
-  });
+    });
 
-  // Category filtering
+  }
 
+  // Category filtering UI
   function selectCategory(category) {
 
     currentCategory = category;
@@ -98,32 +82,26 @@ document.addEventListener("DOMContentLoaded", () => {
       const selected = chip.dataset.category === category;
 
       chip.classList.toggle("selected", selected);
-
       chip.setAttribute("aria-pressed", String(selected));
 
     });
 
-    if (category === "All") {
+    if (catalogDescription) {
 
       catalogDescription.textContent =
-        "Browse our entertainment collection.";
+        category === "All"
+          ? "Browse our entertainment collection."
+          : "Showing the " + category + " collection.";
 
-      emptyMessage.textContent =
-        "The Flixora catalog is being prepared. No titles have been published yet.";
+    }
 
-      resetFilter.hidden = true;
+    if (resetFilter) {
+      resetFilter.hidden = category === "All";
+    }
 
-    } else {
-
-      catalogDescription.textContent =
-        "Showing the " + category + " collection.";
-
-      emptyMessage.textContent =
-        "No " + category.toLowerCase() +
-        " have been published yet. Verified content will appear here when added.";
-
-      resetFilter.hidden = false;
-
+    // Apply category to the catalog when supported
+    if (window.FlixoraCatalog) {
+      window.FlixoraCatalog.setCategory(category);
     }
 
   }
@@ -132,44 +110,53 @@ document.addEventListener("DOMContentLoaded", () => {
 
     button.addEventListener("click", () => {
 
-      const category = button.dataset.category;
+      selectCategory(button.dataset.category);
 
-      selectCategory(category);
-
-      document.getElementById("catalog").scrollIntoView({
+      document.getElementById("catalog")?.scrollIntoView({
         behavior: "smooth"
       });
+
+      if (navLinks) {
+        navLinks.classList.remove("open");
+      }
 
     });
 
   });
 
-  resetFilter.addEventListener("click", () => {
+  resetFilter?.addEventListener("click", () => {
 
     selectCategory("All");
 
   });
 
-  // Toast notification
+  filterChips.forEach(chip => {
 
+    chip.addEventListener("click", () => {
+
+      selectCategory(chip.dataset.category);
+
+    });
+
+  });
+
+  // Toast notification
   function showToast(message) {
 
-    toast.textContent = message;
+    if (!toast) return;
 
+    toast.textContent = message;
     toast.classList.add("show");
 
     clearTimeout(toastTimer);
 
     toastTimer = setTimeout(() => {
-
       toast.classList.remove("show");
-
     }, 3500);
 
   }
 
-  // Initialize
-
-  selectCategory("All");
+  // Initial state
+  selectCategory(currentCategory);
 
 });
