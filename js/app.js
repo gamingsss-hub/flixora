@@ -18,7 +18,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const toast = document.getElementById("toast");
 
   let currentCategory = "All";
-  let toastTimer;
+  let toastTimer = null;
 
   // Footer year
   const currentYear = document.getElementById("currentYear");
@@ -34,7 +34,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const isOpen = navLinks.classList.toggle("open");
 
-      menuToggle.setAttribute("aria-expanded", String(isOpen));
+      menuToggle.setAttribute(
+        "aria-expanded",
+        String(isOpen)
+      );
 
     });
 
@@ -43,7 +46,11 @@ document.addEventListener("DOMContentLoaded", () => {
       link.addEventListener("click", () => {
 
         navLinks.classList.remove("open");
-        menuToggle.setAttribute("aria-expanded", "false");
+
+        menuToggle.setAttribute(
+          "aria-expanded",
+          "false"
+        );
 
         navLinks.querySelectorAll("a").forEach(item => {
           item.classList.remove("active");
@@ -54,6 +61,24 @@ document.addEventListener("DOMContentLoaded", () => {
       });
 
     });
+
+  }
+
+  // Toast notification
+  function showToast(message) {
+
+    if (!toast) return;
+
+    toast.textContent = message;
+    toast.classList.add("show");
+
+    clearTimeout(toastTimer);
+
+    toastTimer = setTimeout(() => {
+
+      toast.classList.remove("show");
+
+    }, 3500);
 
   }
 
@@ -72,26 +97,54 @@ document.addEventListener("DOMContentLoaded", () => {
 
   }
 
-  // Category filtering UI
-  function selectCategory(category) {
+  // Category selection
+  function selectCategory(category, updateCatalog = true) {
+
+    const allowedCategories = [
+      "All",
+      "Movies",
+      "Series",
+      "Anime"
+    ];
+
+    if (!allowedCategories.includes(category)) {
+      return;
+    }
 
     currentCategory = category;
 
-    filterChips.forEach(chip => {
+    // Update all category buttons together.
+    const allCategoryElements = new Set([
+      ...categoryButtons,
+      ...filterChips
+    ]);
 
-      const selected = chip.dataset.category === category;
+    allCategoryElements.forEach(element => {
 
-      chip.classList.toggle("selected", selected);
-      chip.setAttribute("aria-pressed", String(selected));
+      const selected =
+        element.dataset.category === category;
+
+      element.classList.toggle("selected", selected);
+
+      element.setAttribute(
+        "aria-pressed",
+        String(selected)
+      );
 
     });
 
+    // Update catalogue description.
     if (catalogDescription) {
 
+      const descriptions = {
+        All: "Browse our entertainment collection.",
+        Movies: "Browse movie records available through Internet Archive.",
+        Series: "Series catalogue is not connected yet.",
+        Anime: "Anime catalogue is not connected yet."
+      };
+
       catalogDescription.textContent =
-        category === "All"
-          ? "Browse our entertainment collection."
-          : "Showing the " + category + " collection.";
+        descriptions[category];
 
     }
 
@@ -99,64 +152,88 @@ document.addEventListener("DOMContentLoaded", () => {
       resetFilter.hidden = category === "All";
     }
 
-    // Apply category to the catalog when supported
-    if (window.FlixoraCatalog) {
+    // Update the actual catalogue.
+    if (updateCatalog && window.FlixoraCatalog) {
+
       window.FlixoraCatalog.setCategory(category);
+
     }
 
   }
 
-  categoryButtons.forEach(button => {
+  // Attach only one click listener to each category element.
+  const allCategoryElements = new Set([
+    ...categoryButtons,
+    ...filterChips
+  ]);
 
-    button.addEventListener("click", () => {
+  allCategoryElements.forEach(element => {
 
-      selectCategory(button.dataset.category);
+    element.addEventListener("click", event => {
+
+      event.preventDefault();
+
+      const category = element.dataset.category;
+
+      if (!category) return;
+
+      selectCategory(category);
 
       document.getElementById("catalog")?.scrollIntoView({
-        behavior: "smooth"
+        behavior: "smooth",
+        block: "start"
       });
 
       if (navLinks) {
         navLinks.classList.remove("open");
       }
 
+      if (menuToggle) {
+        menuToggle.setAttribute("aria-expanded", "false");
+      }
+
     });
 
   });
 
+  // Reset category filter.
   resetFilter?.addEventListener("click", () => {
 
     selectCategory("All");
 
   });
 
-  filterChips.forEach(chip => {
+  // Catalogue search.
+  if (searchForm && searchInput) {
 
-    chip.addEventListener("click", () => {
+    searchForm.addEventListener("submit", event => {
 
-      selectCategory(chip.dataset.category);
+      event.preventDefault();
+
+      const query = searchInput.value.trim();
+
+      if (!window.FlixoraCatalog) {
+
+        showToast("Catalogue is not available right now.");
+
+        return;
+
+      }
+
+      window.FlixoraCatalog.search(query);
+
+      document.getElementById("catalog")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+      });
 
     });
 
-  });
-
-  // Toast notification
-  function showToast(message) {
-
-    if (!toast) return;
-
-    toast.textContent = message;
-    toast.classList.add("show");
-
-    clearTimeout(toastTimer);
-
-    toastTimer = setTimeout(() => {
-      toast.classList.remove("show");
-    }, 3500);
-
   }
 
-  // Initial state
-  selectCategory(currentCategory);
+  // Initial UI state.
+  // Do not trigger another API request here:
+  // catalog.js already performs the initial loading.
+  selectCategory(currentCategory, false);
 
 });
