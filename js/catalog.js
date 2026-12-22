@@ -217,6 +217,43 @@ const FlixoraCatalog = (() => {
 
 })();
 
+
 document.addEventListener("DOMContentLoaded", () => {
+
+  const searchForm = document.getElementById("searchForm");
+  const searchInput = document.getElementById("searchInput");
+
+  // Load initial catalog
   FlixoraCatalog.search();
+
+  // Connect homepage search form
+  if (searchForm && searchInput) {
+
+    searchForm.addEventListener("submit", (event) => {
+
+      event.preventDefault();
+
+      const query = searchInput.value.trim();
+
+      if (!query) {
+        FlixoraCatalog.search();
+        return;
+      }
+
+      // Search only public-domain metadata records
+      const safeQuery =
+        'mediatype:movies AND licenseurl:*publicdomain* AND title:"' +
+        query.replace(/[\\"]/g, " ") +
+        '"';
+
+      FlixoraCatalog.search(safeQuery);
+
+      document.getElementById("catalog")?.scrollIntoView({
+        behavior: "smooth"
+      });
+
+    });
+
+  }
+
 });
