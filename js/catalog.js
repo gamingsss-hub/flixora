@@ -3,12 +3,13 @@
 
 /*
   FLIXORA - Internet Archive Catalog
-  Searches for items whose supplied license metadata
-  identifies them as public domain.
 
-  Important:
-  Archive metadata is not independent legal verification.
-  This catalog does not enable playback or downloads.
+  Searches Internet Archive for records whose supplied
+  license metadata identifies them as public domain.
+
+  IMPORTANT:
+  Uploader metadata is not independent legal verification.
+  Flixora does not host, play or download movie files.
 */
 
 const FlixoraCatalog = (() => {
@@ -21,14 +22,22 @@ const FlixoraCatalog = (() => {
 
   const MAX_RESULTS = 12;
 
+  let currentCategory = "All";
+  let currentSearchTerm = "";
+
   function createElement(tag, className, text) {
+
     const element = document.createElement(tag);
+
     if (className) element.className = className;
     if (text !== undefined) element.textContent = text;
+
     return element;
+
   }
 
   function isPublicDomainLicense(value) {
+
     if (typeof value !== "string") return false;
 
     const license = value.toLowerCase();
@@ -38,6 +47,7 @@ const FlixoraCatalog = (() => {
       license.includes("creativecommons.org/licenses/publicdomain/") ||
       license.includes("creativecommons.org/publicdomain/mark/")
     );
+
   }
 
   function createMovieCard(movie) {
@@ -45,15 +55,20 @@ const FlixoraCatalog = (() => {
     const card = createElement("article", "ia-card");
 
     const poster = createElement("img", "ia-poster");
+
     poster.src =
-      ARCHIVE + "/services/img/" + encodeURIComponent(movie.identifier);
+      ARCHIVE + "/services/img/" +
+      encodeURIComponent(movie.identifier);
+
     poster.alt = "Archive thumbnail for " + movie.title;
     poster.loading = "lazy";
 
     poster.onerror = () => {
+
       poster.removeAttribute("src");
       poster.alt = "Poster unavailable";
       poster.classList.add("poster-unavailable");
+
     };
 
     const info = createElement("div", "ia-card-info");
@@ -76,18 +91,25 @@ const FlixoraCatalog = (() => {
       "Uploader metadata says public domain — review required"
     );
 
-    const archiveLink = createElement("a", "ia-archive-link", "View on Internet Archive ↗");
+    const archiveLink = createElement(
+      "a",
+      "ia-archive-link",
+      "View on Internet Archive ↗"
+    );
 
     archiveLink.href =
-      ARCHIVE + "/details/" + encodeURIComponent(movie.identifier);
+      ARCHIVE + "/details/" +
+      encodeURIComponent(movie.identifier);
 
     archiveLink.target = "_blank";
     archiveLink.rel = "noopener noreferrer";
 
     info.append(title, year, license, archiveLink);
+
     card.append(poster, info);
 
     return card;
+
   }
 
   function showMessage(message) {
@@ -97,6 +119,7 @@ const FlixoraCatalog = (() => {
     }
 
     if (emptyLibrary) {
+
       emptyLibrary.hidden = false;
 
       const paragraph = emptyLibrary.querySelector("p");
@@ -104,6 +127,7 @@ const FlixoraCatalog = (() => {
       if (paragraph) {
         paragraph.textContent = message;
       }
+
     }
 
   }
@@ -115,8 +139,13 @@ const FlixoraCatalog = (() => {
     catalogGrid.replaceChildren();
 
     if (!movies.length) {
-      showMessage("No matching public-domain license metadata was found.");
+
+      showMessage(
+        "No matching public-domain license metadata was found."
+      );
+
       return;
+
     }
 
     emptyLibrary.hidden = true;
@@ -124,16 +153,36 @@ const FlixoraCatalog = (() => {
     const fragment = document.createDocumentFragment();
 
     movies.forEach(movie => {
+
       fragment.appendChild(createMovieCard(movie));
+
     });
 
     catalogGrid.appendChild(fragment);
 
   }
 
-  async function search(query = "mediatype:movies AND licenseurl:*publicdomain*") {
+  async function search(query) {
 
-    showMessage("Searching Internet Archive for real catalog records...");
+    currentSearchTerm = query || "";
+
+    if (currentCategory === "Series" ||
+        currentCategory === "Anime") {
+
+      showMessage(
+        "This category does not have a supported catalog source yet."
+      );
+
+      return {
+        success: false,
+        reason: "Category unavailable"
+      };
+
+    }
+
+    showMessage(
+      "Searching Internet Archive for catalog records..."
+    );
 
     if (catalogGrid) {
       catalogGrid.setAttribute("aria-busy", "true");
@@ -143,7 +192,25 @@ const FlixoraCatalog = (() => {
 
       const params = new URLSearchParams();
 
-      params.set("q", query);
+      let archiveQuery =
+        "mediatype:movies AND licenseurl:*publicdomain*";
+
+      if (currentSearchTerm) {
+
+        const safeTerm = currentSearchTerm
+          .replace(/[+\-&|!(){}[\]^"~*?:\\/]/g, " ")
+          .trim();
+
+        if (safeTerm) {
+
+          archiveQuery +=
+            ' AND title:(' + safeTerm + ')';
+
+        }
+
+      }
+
+      params.set("q", archiveQuery);
       params.set("output", "json");
       params.set("rows", String(MAX_RESULTS));
       params.set("page", "1");
@@ -154,7 +221,9 @@ const FlixoraCatalog = (() => {
         "year",
         "licenseurl"
       ].forEach(field => {
+
         params.append("fl[]", field);
+
       });
 
       const response = await fetch(
@@ -162,13 +231,20 @@ const FlixoraCatalog = (() => {
       );
 
       if (!response.ok) {
-        throw new Error("Internet Archive returned HTTP " + response.status);
+
+        throw new Error(
+          "Internet Archive returned HTTP " + response.status
+        );
+
       }
 
       const data = await response.json();
 
-      if (!data.response || !Array.isArray(data.response.docs)) {
+      if (!data.response ||
+          !Array.isArray(data.response.docs)) {
+
         throw new Error("Unexpected API response.");
+
       }
 
       const movies = data.response.docs.filter(movie => {
@@ -213,47 +289,42 @@ const FlixoraCatalog = (() => {
 
   }
 
-  return { search };
+  // Category filtering
+  function setCategory(category) {
+
+    if (!["All", "Movies", "Series", "Anime"].includes(category)) {
+      return;
+    }
+
+    currentCategory = category;
+
+    if (category === "Series" || category === "Anime") {
+
+      showMessage(
+        "This category does not have a supported catalog source yet. Movie records are currently available."
+      );
+
+      return;
+
+    }
+
+    search(currentSearchTerm);
+
+  }
+
+  return {
+    search,
+    setCategory
+  };
 
 })();
 
+// Make catalog available to app.js
+window.FlixoraCatalog = FlixoraCatalog;
 
+// Initial catalog loading
 document.addEventListener("DOMContentLoaded", () => {
 
-  const searchForm = document.getElementById("searchForm");
-  const searchInput = document.getElementById("searchInput");
-
-  // Load initial catalog
   FlixoraCatalog.search();
-
-  // Connect homepage search form
-  if (searchForm && searchInput) {
-
-    searchForm.addEventListener("submit", (event) => {
-
-      event.preventDefault();
-
-      const query = searchInput.value.trim();
-
-      if (!query) {
-        FlixoraCatalog.search();
-        return;
-      }
-
-      // Search only public-domain metadata records
-      const safeQuery =
-        'mediatype:movies AND licenseurl:*publicdomain* AND title:"' +
-        query.replace(/[\\"]/g, " ") +
-        '"';
-
-      FlixoraCatalog.search(safeQuery);
-
-      document.getElementById("catalog")?.scrollIntoView({
-        behavior: "smooth"
-      });
-
-    });
-
-  }
 
 });
