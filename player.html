@@ -1,0 +1,198 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Watch | Flixora</title>
+  <meta name="description" content="Watch authorized video content with the Flixora Universal Video Player.">
+  <meta name="theme-color" content="#09080d">
+  <meta name="robots" content="noindex, nofollow">
+
+  <link rel="stylesheet" href="css/player.css">
+
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.6.15/dist/hls.min.js" defer></script>
+  <script src="js/player.js" defer></script>
+</head>
+
+<body>
+
+  <header class="player-navbar">
+    <a href="./" class="player-brand">
+      <span class="brand-icon">F</span>
+      <span>FLIXORA<span class="brand-dot">.</span></span>
+    </a>
+
+    <a href="./" class="back-link">← Back to Flixora</a>
+  </header>
+
+  <main class="player-main">
+
+    <section class="player-heading">
+      <div>
+        <span class="player-kicker">FLIXORA UNIVERSAL PLAYER</span>
+        <h1 id="videoTitle">Now Playing</h1>
+        <p id="videoSubtitle">Your entertainment experience starts here.</p>
+      </div>
+
+      <span class="player-status" id="playerStatus">
+        <span></span> READY
+      </span>
+    </section>
+
+    <section class="video-shell" id="videoShell">
+
+      <div class="video-stage" id="videoStage">
+
+        <video
+          id="flixoraVideo"
+          playsinline
+          preload="metadata"
+          crossorigin="anonymous"
+        >
+          Your browser does not support HTML5 video.
+        </video>
+
+        <div class="video-loading" id="videoLoading">
+          <div class="loading-spinner"></div>
+          <span>Loading video...</span>
+        </div>
+
+        <div class="video-placeholder" id="videoPlaceholder">
+          <div class="placeholder-icon">▶</div>
+          <h2>Ready to Watch?</h2>
+          <p>Open an authorized video using a valid video URL.</p>
+        </div>
+
+        <div class="video-error" id="videoError" hidden>
+          <div class="error-icon">!</div>
+          <h2>Unable to Play Video</h2>
+          <p id="errorMessage">
+            Check the video URL and try again.
+          </p>
+          <button id="retryButton" type="button">Try Again</button>
+        </div>
+
+        <div class="center-play" id="centerPlay">
+          <button id="bigPlayButton" type="button" aria-label="Play video">
+            ▶
+          </button>
+        </div>
+
+      </div>
+
+      <div class="player-controls">
+
+        <div class="progress-row">
+          <span id="currentTime">00:00</span>
+          <input
+            type="range"
+            id="progressBar"
+            min="0"
+            max="1000"
+            value="0"
+            step="1"
+            aria-label="Video progress"
+          >
+          <span id="duration">00:00</span>
+        </div>
+
+        <div class="control-row">
+
+          <div class="control-left">
+
+            <button id="playButton" class="control-button" type="button" aria-label="Play">
+              ▶
+            </button>
+
+            <button id="muteButton" class="control-button" type="button" aria-label="Mute">
+              🔊
+            </button>
+
+            <input
+              type="range"
+              id="volumeBar"
+              class="volume-slider"
+              min="0"
+              max="1"
+              step="0.05"
+              value="1"
+              aria-label="Volume"
+            >
+
+          </div>
+
+          <div class="control-right">
+
+            <button id="subtitleButton" class="control-button small-control" type="button">
+              CC
+            </button>
+
+            <label class="upload-subtitle" for="subtitleFile">
+              Add subtitles
+            </label>
+
+            <input
+              id="subtitleFile"
+              type="file"
+              accept=".vtt,.srt"
+              hidden
+            >
+
+            <select id="speedSelect" aria-label="Playback speed">
+              <option value="0.5">0.5x</option>
+              <option value="0.75">0.75x</option>
+              <option value="1" selected>1x</option>
+              <option value="1.25">1.25x</option>
+              <option value="1.5">1.5x</option>
+              <option value="1.75">1.75x</option>
+              <option value="2">2x</option>
+            </select>
+
+            <button id="theaterButton" class="control-button small-control" type="button">
+              ▣
+            </button>
+
+            <button id="fullscreenButton" class="control-button small-control" type="button">
+              ⛶
+            </button>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </section>
+
+    <section class="player-information">
+      <div class="info-card">
+        <span class="info-label">PLAYBACK</span>
+        <strong id="formatLabel">Waiting for video</strong>
+      </div>
+
+      <div class="info-card">
+        <span class="info-label">SUBTITLES</span>
+        <strong id="subtitleLabel">Not loaded</strong>
+      </div>
+
+      <div class="info-card">
+        <span class="info-label">QUALITY</span>
+        <strong id="qualityLabel">Auto</strong>
+      </div>
+    </section>
+
+    <p class="player-disclaimer">
+      Flixora provides a video player interface only. Use videos and subtitle
+      files that you own or are authorized to access.
+    </p>
+
+  </main>
+
+  <footer class="player-footer">
+    © <span id="footerYear"></span> Flixora. Every Story. Every World.
+  </footer>
+
+</body>
+</html>
